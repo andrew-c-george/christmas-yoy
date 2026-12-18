@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas Attendance, Year Over Year</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Cormorant+Garamond:wght@600&display=swap" rel="stylesheet">
+<script src="./tableau.extensions.1.latest.min.js"></script>
+<style>
+:root{
+  --white:#FFFFFF; --page-bg:#F5F4F2; --black:#0F0F0F; --charcoal:#1C1C1C;
+  --dark-gray:#3A3A3A; --mid-gray:#888888; --light-gray:#D4D2CE; --hairline:#E4E2DE;
+  --on-dark-primary:rgba(255,255,255,.85); --on-dark-body:rgba(255,255,255,.62);
+  --on-dark-subtext:rgba(255,255,255,.42); --on-dark-decorative:rgba(255,255,255,.25);
+  --font-serif:'Cormorant Garamond',Georgia,serif;
+  --font-sans:'Inter',system-ui,-apple-system,sans-serif;
+  --s1:4px; --s2:8px; --s3:12px; --s4:18px; --s5:22px; --s6:28px; --s7:32px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%}
+body{background:var(--page-bg);color:var(--dark-gray);
+  font-family:var(--font-sans);font-size:14px;-webkit-font-smoothing:antialiased}
+.ser{font-family:var(--font-serif);font-weight:600;letter-spacing:-.022em}
+.num{font-variant-numeric:tabular-nums}
+.lbl{margin:0;font:500 11px var(--font-sans);letter-spacing:.24em;
+  text-transform:uppercase;color:var(--dark-gray)}
+.lbl-d{color:var(--on-dark-body)}
+.card{background:var(--white);border:1px solid var(--hairline);
+  border-radius:10px;padding:var(--s5)}
+.card-dark{background:var(--charcoal);border-color:var(--charcoal);
+  background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0 2px,transparent 2px 9px)}
+
+header{background:var(--charcoal);
+  background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0 2px,transparent 2px 9px)}
+.wrap{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s7)}
+.mast{display:flex;flex-wrap:wrap;gap:var(--s5);
+  align-items:flex-end;justify-content:space-between}
+.mast h1{margin:var(--s2) 0 0;font-size:clamp(26px,3.4vw,42px);line-height:1.06;
+  color:var(--on-dark-primary)}
+.mast-meta{margin:0;font-size:14px;color:var(--on-dark-body);text-align:right;line-height:1.5}
+
+.main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s7) var(--s7)}
+.sect{margin-top:var(--s6)}
+.sect-tight{margin-top:var(--s4)}
+
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s4)}
+.figs .wide{grid-column:span 2}
+.big{margin:var(--s3) 0 0;font-size:clamp(40px,6vw,72px);line-height:1;color:var(--black)}
+.mid{margin:var(--s3) 0 0;font-size:clamp(24px,3vw,40px);line-height:1.08;color:var(--black)}
+.sub{margin:var(--s3) 0 0;font-size:14px;line-height:1.5}
+.delta{margin:10px 0 0;font-size:15px;font-weight:500;color:var(--black)}
+.note{margin:6px 0 0;font-size:12px;color:var(--dark-gray)}
+
+.head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3)}
+.head h2{margin:0;font-size:20px;letter-spacing:-.012em;color:var(--charcoal)}
+.head p{margin:0;font-size:12px}
+
+/* year chart */
+.years{display:grid;gap:14px;margin-top:var(--s6);align-items:end;height:330px}
+.ycol{display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.ychg{margin:0 0 4px;font-size:13px;font-weight:500;text-align:center}
+.yval{margin:0 0 8px;font-size:17px;color:var(--black);text-align:center}
+.ybar{border-radius:10px 10px 0 0}
+.ylab{margin:10px 0 0;font-size:13px;color:var(--dark-gray);text-align:center;
+  border-top:1px solid var(--hairline);padding-top:10px}
+.ycut{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mid-gray);
+  text-align:center;margin:4px 0 0}
+
+/* small charts */
+.mini{display:grid;gap:10px;margin-top:var(--s5);align-items:end;height:160px}
+.mcol{display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.mval{margin:0 0 6px;font-size:13px;color:var(--black);text-align:center}
+.mbar{border-radius:8px 8px 0 0;background:var(--light-gray)}
+.mlab{margin:8px 0 0;font-size:12px;color:var(--dark-gray);text-align:center}
+
+/* night split */
+.nights{margin-top:var(--s5);display:flex;flex-direction:column;gap:14px}
+.nrow{display:flex;align-items:center;gap:14px}
+.nyear{font-size:13px;color:var(--dark-gray);width:38px;flex-shrink:0}
+.seg{height:30px;display:flex;border-radius:100px;overflow:hidden;
+  background:var(--hairline);flex-grow:1}
+.sg{display:flex;align-items:center;justify-content:center;overflow:hidden;
+  font:500 10px var(--font-sans);letter-spacing:.1em;text-transform:uppercase;
+  white-space:nowrap}
+
+.cols{display:flex;flex-wrap:wrap;gap:var(--s4);margin-top:var(--s6);align-items:flex-start}
+.col-a{flex:1 1 440px;min-width:0}
+.col-b{flex:999 1 500px;min-width:0}
+.half{display:flex;flex-wrap:wrap;gap:var(--s4);margin-top:var(--s6)}
+.half > *{flex:1 1 420px;min-width:0}
+
+table{border-collapse:collapse;width:100%}
+th,td{text-align:right;padding:8px 0;border-bottom:1px solid var(--hairline);
+  font-size:14px;white-space:nowrap}
+th{font:500 11px var(--font-sans);letter-spacing:.24em;text-transform:uppercase;
+  color:var(--dark-gray);padding-bottom:10px}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+tr:last-child td{border-bottom:none}
+td.quiet{color:var(--dark-gray)}
+tr.total td{font-weight:600;color:var(--black)}
+.dk th{color:var(--on-dark-body);border-color:var(--on-dark-decorative)}
+.dk td{color:var(--on-dark-primary);border-color:var(--on-dark-decorative)}
+.dk td.quiet{color:var(--on-dark-body)}
+
+.svcgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:var(--s7);margin-top:var(--s4)}
+.svcgrid .lbl{padding-bottom:10px;border-bottom:1px solid var(--hairline)}
+
+#msg{padding:var(--s7);text-align:center;color:var(--dark-gray);font-size:14px}
+
+@media (max-width:900px){
+  .figs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .svcgrid{grid-template-columns:1fr}
+  .wrap,.main{padding-left:16px;padding-right:16px}
+  .years{height:260px}
+}
+@media (max-width:560px){
+  .years{gap:6px;height:220px}
+  .yval{font-size:12px}
+  .ychg{font-size:11px}
+  .ylab{font-size:11px}
+}
+</style>
+</head>
+<body>
+
+<div id="msg">Connecting to the dashboard.</div>
+
+<div id="board" hidden>
+  <header>
+    <div class="wrap">
+      <div class="mast">
+        <div>
+          <p class="lbl lbl-d">Southeast Christian Church</p>
+          <h1 class="ser">Christmas attendance, year over year</h1>
+        </div>
+        <p class="mast-meta" id="mastMeta">&nbsp;</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="main">
+    <section class="figs">
+      <div class="card wide">
+        <p class="lbl" id="figTotalLbl">&nbsp;</p>
+        <p class="ser num big" id="figTotal">0</p>
+        <p class="sub" id="figTotalSub">&nbsp;</p>
+      </div>
+      <div class="card">
+        <p class="lbl" id="figDeltaLbl">&nbsp;</p>
+        <p class="ser num mid" id="figDelta">&nbsp;</p>
+        <p class="delta num" id="figDeltaAbs">&nbsp;</p>
+        <p class="note" id="figDeltaNote">&nbsp;</p>
+      </div>
+      <div class="card">
+        <p class="lbl">Grew most</p>
+        <p class="ser mid" id="figGrew">&nbsp;</p>
+        <p class="delta num" id="figGrewPct">&nbsp;</p>
+        <p class="note" id="figGrewNote">&nbsp;</p>
+      </div>
+    </section>
+
+    <section class="card sect">
+      <div class="head">
+        <h2 class="ser">Ten Christmases</h2>
+        <p>Total attendance, with the change on the year before</p>
+      </div>
+      <div class="years" id="years"></div>
+    </section>
+
+    <section class="card card-dark sect-tight" id="basisCard">
+      <div style="display:flex;flex-wrap:wrap;gap:var(--s7);align-items:flex-start">
+        <div style="flex:1 1 420px;min-width:0">
+          <p class="lbl lbl-d">How kids were counted</p>
+          <p style="margin:var(--s3) 0 0;font-size:15px;line-height:1.6;color:var(--on-dark-primary)"
+             id="basisText">&nbsp;</p>
+        </div>
+        <div style="flex:1 1 380px;min-width:0">
+          <table class="dk">
+            <thead><tr>
+              <th scope="col">Year</th>
+              <th scope="col">As counted</th>
+              <th scope="col">Same basis</th>
+            </tr></thead>
+            <tbody id="basisBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="cols">
+      <div class="card col-a">
+        <div class="head"><h2 class="ser">Which nights people came</h2></div>
+        <p class="note">Christmas Eve lands on a different weekday each year</p>
+        <div class="nights" id="nights"></div>
+      </div>
+
+      <div class="card col-b">
+        <div class="head">
+          <h2 class="ser">By campus</h2>
+          <p id="campusSub">&nbsp;</p>
+        </div>
+        <table style="margin-top:14px">
+          <thead><tr>
+            <th scope="col">Campus</th>
+            <th scope="col" id="thCur">Current</th>
+            <th scope="col" id="thPri">Prior</th>
+            <th scope="col">Change</th>
+          </tr></thead>
+          <tbody id="campusBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="half">
+      <div class="card">
+        <div class="head">
+          <h2 class="ser">Volunteers with children</h2>
+          <p id="volSub">&nbsp;</p>
+        </div>
+        <p class="note" id="volNote">&nbsp;</p>
+        <div class="mini" id="volChart"></div>
+      </div>
+      <div class="card">
+        <div class="head">
+          <h2 class="ser">Online</h2>
+          <p id="onlineSub">&nbsp;</p>
+        </div>
+        <p class="note" id="onlineNote">&nbsp;</p>
+        <div class="mini" id="onlineChart"></div>
+      </div>
+    </section>
+
+    <section class="card sect-tight">
+      <div class="head">
+        <h2 class="ser">Service by service</h2>
+        <p id="svcSub">&nbsp;</p>
+      </div>
+      <div class="svcgrid" id="svcGrid"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var S_SEASON  = 'feed_yoy_season';
+  var S_NIGHT   = 'feed_yoy_night';
+  var S_CAMPUS  = 'feed_yoy_campus';
+  var S_SERVICE = 'feed_yoy_service';
+
+  var msg = document.getElementById('msg');
+  var board = document.getElementById('board');
+
+  function fail(t) { msg.hidden = false; board.hidden = true; msg.textContent = t; }
+  function n(v) { var x = parseFloat(v); return isNaN(x) ? 0 : x; }
+  function fmt(v) { return Math.round(v).toLocaleString('en-US'); }
+  function pct(a, b) { return b ? (a - b) / b * 100 : null; }
+  function signed(p, dp) {
+    if (p === null) return '\u2014';
+    return (p >= 0 ? '+' : '\u2212') + Math.abs(p).toFixed(dp === undefined ? 1 : dp) + '%';
+  }
+
+  function rowsFrom(table) {
+    var cols = table.columns.map(function (c) { return c.fieldName; });
+    return table.data.map(function (r) {
+      var o = {};
+      for (var i = 0; i < cols.length; i++) { o[cols[i]] = r[i].value; }
+      return o;
+    });
+  }
+  function readSheet(ws) {
+    if (typeof ws.getSummaryDataReaderAsync === 'function') {
+      return ws.getSummaryDataReaderAsync(undefined, { ignoreSelection: true })
+        .then(function (rd) {
+          return rd.getAllPagesAsync().then(function (t) {
+            return rd.releaseAsync().then(function () { return rowsFrom(t); });
+          });
+        });
+    }
+    return ws.getSummaryDataAsync({ ignoreSelection: true }).then(rowsFrom);
+  }
+  function findSheet(d, name) {
+    var f = null;
+    d.worksheets.forEach(function (w) { if (w.name === name) f = w; });
+    return f;
+  }
+  function parseDate(d) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || ''));
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+  }
+  function sortTime(t) {
+    var m = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(String(t || '').trim());
+    if (!m) return 0;
+    var h = parseInt(m[1], 10) % 12;
+    if (/PM/i.test(m[3])) h += 12;
+    return h * 60 + parseInt(m[2], 10);
+  }
+
+  /* ------------------------------------------------------------- render */
+
+  function render(seasonRows, nightRows, campusRows, serviceRows) {
+
+    /* ---- seasons ---- */
+    var seasons = {};
+    seasonRows.forEach(function (r) {
+      var y = String(r.SeasonYear);
+      if (!seasons[y]) {
+        seasons[y] = {
+          year: y, reported: 0, sameBasis: 0, adult: 0, online: 0,
+          kids: 0, vols: 0, volTracked: false, cutover: false, elemAll: false,
+          source: r.KidsSource || ''
+        };
+      }
+      var s = seasons[y];
+      s.reported  += n(r.TotalReported);
+      s.sameBasis += n(r.TotalSameBasis);
+      s.adult     += n(r.AdultInPerson);
+      s.online    += n(r.AdultOnline);
+      s.kids      += n(r.KidsReported);
+      s.vols      += n(r.KidsVolunteers);
+      if (n(r.VolunteersTracked) === 1) s.volTracked = true;
+      if (n(r.IsCutoverYear) === 1) s.cutover = true;
+      if (n(r.ElementaryAllCampuses) === 1) s.elemAll = true;
+      if (r.KidsSource) s.source = r.KidsSource;
+    });
+
+    var years = Object.keys(seasons).sort();
+    if (!years.length) { fail('The season feed returned no rows.'); return; }
+
+    var latest = years[years.length - 1];
+    var prior  = years.length > 1 ? years[years.length - 2] : null;
+    var L = seasons[latest];
+    var P = prior ? seasons[prior] : null;
+
+    document.getElementById('mastMeta').innerHTML =
+      'Final figures<br>' + years[0] + ' to ' + latest;
+
+    /* ---- headline ---- */
+    document.getElementById('figTotalLbl').textContent = 'Christmas ' + latest;
+    document.getElementById('figTotal').textContent = fmt(L.reported);
+
+    var svcCount = {};
+    serviceRows.forEach(function (r) {
+      var y = String(r.SeasonYear);
+      if (!svcCount[y]) svcCount[y] = {};
+      svcCount[y][r.ServiceDate + '|' + r.ServiceTime] = 1;
+    });
+    var nSvc = svcCount[latest] ? Object.keys(svcCount[latest]).length : 0;
+    var dates = {};
+    (nightRows || []).forEach(function (r) {
+      if (String(r.SeasonYear) === latest) dates[r.ServiceDate] = r.ServiceDayAbbrev;
+    });
+    var dayNames = Object.keys(dates).sort().map(function (d) {
+      var dt = parseDate(d);
+      return dt ? dt.toLocaleDateString('en-US', { weekday: 'long' })
+                  + ' the ' + dt.getDate() : d;
+    });
+    document.getElementById('figTotalSub').textContent =
+      nSvc ? 'Across ' + nSvc + ' services on ' + dayNames.join(' and ') + '.' : '\u00a0';
+
+    document.getElementById('figDeltaLbl').textContent =
+      prior ? 'Against ' + prior : 'Against prior year';
+    if (P) {
+      var dp = pct(L.reported, P.reported);
+      document.getElementById('figDelta').textContent =
+        (dp >= 0 ? 'Up ' : 'Down ') + Math.abs(dp).toFixed(1) + '%';
+      document.getElementById('figDeltaAbs').textContent =
+        fmt(Math.abs(L.reported - P.reported)) + (L.reported >= P.reported
+          ? ' more people' : ' fewer people');
+      document.getElementById('figDeltaNote').textContent =
+        prior + ' finished at ' + fmt(P.reported);
+    } else {
+      document.getElementById('figDelta').textContent = '\u2014';
+    }
+
+    /* ---- campus ---- */
+    var camp = {};
+    campusRows.forEach(function (r) {
+      var y = String(r.SeasonYear), k = r.CampusName;
+      if (!camp[y]) camp[y] = {};
+      if (!camp[y][k]) camp[y][k] = { total: 0, adult: 0, online: 0, kids: 0, vols: 0 };
+      camp[y][k].total  += n(r.TotalReported);
+      camp[y][k].adult  += n(r.AdultInPerson);
+      camp[y][k].online += n(r.AdultOnline);
+      camp[y][k].kids   += n(r.KidsReported);
+      camp[y][k].vols   += n(r.KidsVolunteers);
+    });
+
+    var curCamp = camp[latest] || {};
+    var priCamp = (prior && camp[prior]) || {};
+    var campList = Object.keys(curCamp).filter(function (k) { return curCamp[k].total > 0; });
+
+    var best = null;
+    campList.forEach(function (k) {
+      var p = priCamp[k] ? priCamp[k].total : 0;
+      if (!p || p < 200) return;
+      var g = pct(curCamp[k].total, p);
+      if (best === null || g > best.g) best = { name: k, g: g, now: curCamp[k].total, ly: p };
+    });
+    if (best) {
+      document.getElementById('figGrew').textContent = best.name;
+      document.getElementById('figGrewPct').textContent =
+        (best.g >= 0 ? 'Up ' : 'Down ') + Math.abs(best.g).toFixed(1) + ' percent';
+      document.getElementById('figGrewNote').textContent =
+        fmt(best.now) + ' against ' + fmt(best.ly);
+    } else {
+      document.getElementById('figGrew').textContent = '\u2014';
+    }
+
+    document.getElementById('thCur').textContent = latest;
+    document.getElementById('thPri').textContent = prior || 'Prior';
+    document.getElementById('campusSub').textContent =
+      latest + (prior ? ' against ' + prior : '');
+
+    var tb = document.getElementById('campusBody');
+    tb.innerHTML = '';
+    var tr0 = document.createElement('tr');
+    tr0.className = 'total';
+    tr0.innerHTML = '<td>All campuses</td><td class="num"></td><td class="num quiet"></td><td class="num"></td>';
+    tr0.children[1].textContent = fmt(L.reported);
+    tr0.children[2].textContent = P ? fmt(P.reported) : '\u2014';
+    tr0.children[3].textContent = P ? signed(pct(L.reported, P.reported)) : '\u2014';
+    tb.appendChild(tr0);
+
+    campList.map(function (k) {
+      return { name: k, now: curCamp[k].total, ly: priCamp[k] ? priCamp[k].total : 0 };
+    }).sort(function (a, b) { return b.now - a.now; })
+      .forEach(function (row) {
+        var tr = document.createElement('tr');
+        tr.innerHTML = '<td></td><td class="num"></td><td class="num quiet"></td><td class="num"></td>';
+        tr.children[0].textContent = row.name;
+        tr.children[1].textContent = fmt(row.now);
+        tr.children[2].textContent = row.ly ? fmt(row.ly) : '\u2014';
+        tr.children[3].textContent = row.ly ? signed(pct(row.now, row.ly)) : '\u2014';
+        tb.appendChild(tr);
+      });
+
+    /* ---- ten year chart ---- */
+    var maxV = 0;
+    years.forEach(function (y) { if (seasons[y].reported > maxV) maxV = seasons[y].reported; });
+    var ceil = maxV * 1.06 || 1;
+    var H = 200;
+
+    var yc = document.getElementById('years');
+    yc.style.gridTemplateColumns = 'repeat(' + years.length + ',minmax(0,1fr))';
+    yc.innerHTML = '';
+    years.forEach(function (y, i) {
+      var s = seasons[y];
+      var prev = i > 0 ? seasons[years[i - 1]] : null;
+      var chg = prev ? pct(s.reported, prev.reported) : null;
+      var isLast = (y === latest);
+      var col = document.createElement('div');
+      col.className = 'ycol';
+      col.innerHTML =
+        '<p class="ychg num"></p><p class="ser num yval"></p>'
+        + '<div class="ybar"></div><p class="ycut"></p><p class="num ylab"></p>';
+      col.querySelector('.ychg').textContent = chg === null ? '\u2014' : signed(chg, 0);
+      col.querySelector('.ychg').style.color = isLast ? 'var(--black)' : 'var(--dark-gray)';
+      col.querySelector('.yval').textContent = fmt(s.reported);
+      var bar = col.querySelector('.ybar');
+      bar.style.height = Math.max(Math.round(s.reported / ceil * H), 2) + 'px';
+      bar.style.background = isLast ? 'var(--charcoal)' : 'var(--light-gray)';
+      col.querySelector('.ycut').textContent = s.cutover ? 'New basis' : '';
+      col.querySelector('.ylab').textContent = y;
+      yc.appendChild(col);
+    });
+
+    /* ---- basis band ---- */
+    var cutYear = null;
+    years.forEach(function (y) { if (seasons[y].cutover) cutYear = y; });
+    var diffYears = years.filter(function (y) {
+      return Math.abs(seasons[y].reported - seasons[y].sameBasis) > 0.5;
+    });
+    var basisCard = document.getElementById('basisCard');
+    if (!cutYear && !diffYears.length) {
+      basisCard.hidden = true;
+    } else {
+      var txt = 'Kids were counted by hand at the door through '
+        + (cutYear ? (parseInt(cutYear, 10) - 1) : 'the earlier years')
+        + ', and from check-in records from ' + (cutYear || '') + '. '
+        + 'The bars above show each year the way that year was counted. '
+        + 'Same basis is every year on the hand count alone, which is the only '
+        + 'like-for-like comparison across the whole decade.';
+      if (L.elemAll) {
+        txt += ' Elementary ran at every campus for the first time in ' + latest
+             + ', so the kids figure rises for a structural reason as well.';
+      }
+      document.getElementById('basisText').textContent = txt;
+
+      var bb = document.getElementById('basisBody');
+      bb.innerHTML = '';
+      var show = years.slice(Math.max(0, years.length - 4));
+      show.forEach(function (y) {
+        var s = seasons[y];
+        var tr = document.createElement('tr');
+        tr.innerHTML = '<td class="num"></td><td class="num"></td><td class="num quiet"></td>';
+        tr.children[0].textContent = y;
+        tr.children[1].textContent = fmt(s.reported);
+        tr.children[2].textContent = fmt(s.sameBasis);
+        bb.appendChild(tr);
+      });
+    }
+
+    /* ---- night split ---- */
+    var nights = {};
+    nightRows.forEach(function (r) {
+      var y = String(r.SeasonYear);
+      if (!nights[y]) nights[y] = {};
+      var k = r.ServiceDate;
+      if (!nights[y][k]) nights[y][k] = { date: k, day: r.ServiceDayAbbrev, v: 0 };
+      nights[y][k].v += n(r.TotalReported);
+    });
+    var nw = document.getElementById('nights');
+    nw.innerHTML = '';
+    years.forEach(function (y) {
+      var parts = Object.keys(nights[y] || {}).map(function (k) { return nights[y][k]; });
+      parts.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+      var tot = parts.reduce(function (a, p) { return a + p.v; }, 0);
+      if (!tot) return;
+      var row = document.createElement('div');
+      row.className = 'nrow';
+      row.innerHTML = '<span class="nyear num"></span><div class="seg"></div>';
+      row.querySelector('.nyear').textContent = y;
+      var seg = row.querySelector('.seg');
+      parts.forEach(function (p, i) {
+        var share = p.v / tot * 100;
+        var d = document.createElement('div');
+        d.className = 'sg';
+        d.style.flex = '0 0 ' + share + '%';
+        d.style.minWidth = '0';
+        var dark = (i % 2 === 1) || parts.length === 1;
+        d.style.background = dark ? 'var(--charcoal)' : 'var(--light-gray)';
+        d.style.color = dark ? 'var(--on-dark-primary)' : 'var(--black)';
+        d.textContent = share >= 12 ? (p.day + ' ' + Math.round(share) + '%') : '';
+        seg.appendChild(d);
+      });
+      nw.appendChild(row);
+    });
+
+    /* ---- volunteers and online ---- */
+    miniChart('volChart', years.filter(function (y) { return seasons[y].volTracked; }),
+      function (y) { return seasons[y].vols; });
+    var volYears = years.filter(function (y) { return seasons[y].volTracked; });
+    document.getElementById('volSub').textContent =
+      volYears.length ? volYears[0] + ' onward' : '';
+    document.getElementById('volNote').textContent =
+      'People who checked in at a kids door to serve. Counted separately from '
+      + 'the children, never inside the kids figure.'
+      + (volYears.length ? ' Check-in began in ' + volYears[0] + '.' : '');
+
+    var onYears = years.filter(function (y) { return seasons[y].online > 0; });
+    miniChart('onlineChart', onYears, function (y) { return seasons[y].online; });
+    document.getElementById('onlineSub').textContent =
+      onYears.length ? onYears[0] + ' onward' : '';
+    document.getElementById('onlineNote').textContent =
+      'Online attendance has never been inside the campus figures. It is shown '
+      + 'here on its own.';
+
+    /* ---- service by service ---- */
+    var svc = {};
+    serviceRows.filter(function (r) { return String(r.SeasonYear) === latest; })
+      .forEach(function (r) {
+        var d = r.ServiceDate;
+        if (!svc[d]) svc[d] = { day: r.ServiceDayAbbrev, rows: {} };
+        var k = r.ServiceTime || r.ServiceName;
+        if (!svc[d].rows[k]) svc[d].rows[k] = { time: k, total: 0, adult: 0, kids: 0 };
+        svc[d].rows[k].total += n(r.TotalReported);
+        svc[d].rows[k].adult += n(r.AdultInPerson);
+        svc[d].rows[k].kids  += n(r.KidsReported);
+      });
+    document.getElementById('svcSub').textContent = 'Church wide, Christmas ' + latest;
+    var sg = document.getElementById('svcGrid');
+    sg.innerHTML = '';
+    Object.keys(svc).sort().forEach(function (d) {
+      var dt = parseDate(d);
+      var box = document.createElement('div');
+      box.innerHTML = '<p class="lbl"></p><table><thead><tr>'
+        + '<th scope="col">Service</th><th scope="col">Total</th>'
+        + '<th scope="col">Adult</th><th scope="col">Kids</th>'
+        + '</tr></thead><tbody></tbody></table>';
+      box.querySelector('.lbl').textContent = dt
+        ? dt.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+        : d;
+      var body = box.querySelector('tbody');
+      var list = Object.keys(svc[d].rows).map(function (k) { return svc[d].rows[k]; });
+      list.sort(function (a, b) { return sortTime(a.time) - sortTime(b.time); });
+      list.forEach(function (r) {
+        var tr = document.createElement('tr');
+        tr.innerHTML = '<td></td><td class="num"></td><td class="num quiet"></td><td class="num quiet"></td>';
+        tr.children[0].textContent = r.time;
+        tr.children[1].textContent = fmt(r.total);
+        tr.children[2].textContent = fmt(r.adult);
+        tr.children[3].textContent = r.kids ? fmt(r.kids) : '\u2014';
+        body.appendChild(tr);
+      });
+      sg.appendChild(box);
+    });
+
+    msg.hidden = true;
+    board.hidden = false;
+  }
+
+  function miniChart(id, yrs, pick) {
+    var el = document.getElementById(id);
+    el.innerHTML = '';
+    if (!yrs.length) {
+      el.style.gridTemplateColumns = '1fr';
+      el.innerHTML = '<p class="note">Not tracked in any year shown.</p>';
+      return;
+    }
+    el.style.gridTemplateColumns = 'repeat(' + yrs.length + ',minmax(0,1fr))';
+    var max = 0;
+    yrs.forEach(function (y) { if (pick(y) > max) max = pick(y); });
+    var ceil = max * 1.1 || 1;
+    yrs.forEach(function (y, i) {
+      var v = pick(y);
+      var c = document.createElement('div');
+      c.className = 'mcol';
+      c.innerHTML = '<p class="ser num mval"></p><div class="mbar"></div><p class="num mlab"></p>';
+      c.querySelector('.mval').textContent = fmt(v);
+      var bar = c.querySelector('.mbar');
+      bar.style.height = Math.max(Math.round(v / ceil * 90), 2) + 'px';
+      if (i === yrs.length - 1) bar.style.background = 'var(--charcoal)';
+      c.querySelector('.mlab').textContent = y;
+      el.appendChild(c);
+    });
+  }
+
+  /* ---------------------------------------------------------------- boot */
+
+  if (typeof tableau === 'undefined' || !tableau.extensions) {
+    fail('The Tableau Extensions library did not load. '
+       + 'Check that tableau.extensions.1.latest.min.js sits beside index.html.');
+    return;
+  }
+
+  tableau.extensions.initializeAsync().then(function () {
+    var d = tableau.extensions.dashboardContent.dashboard;
+    var want = [S_SEASON, S_NIGHT, S_CAMPUS, S_SERVICE];
+    var sheets = want.map(function (name) { return findSheet(d, name); });
+    var missing = want.filter(function (name, i) { return !sheets[i]; });
+    if (missing.length) {
+      fail('Add worksheets named ' + missing.join(', ') + ' to this dashboard.');
+      return;
+    }
+    return Promise.all(sheets.map(readSheet)).then(function (res) {
+      render(res[0], res[1], res[2], res[3]);
+    });
+  }).catch(function (e) {
+    fail('Could not start the extension. ' + e);
+  });
+})();
+</script>
+</body>
+</html>
