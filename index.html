@@ -45,7 +45,7 @@ header{background:var(--charcoal);
 .sect{margin-top:var(--s6)}
 .sect-tight{margin-top:var(--s4)}
 
-.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s4)}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s4)}
 .figs .wide{grid-column:span 2}
 .big{margin:var(--s3) 0 0;font-size:clamp(40px,6vw,72px);line-height:1;color:var(--black)}
 .mid{margin:var(--s3) 0 0;font-size:clamp(24px,3vw,40px);line-height:1.08;color:var(--black)}
@@ -83,7 +83,9 @@ header{background:var(--charcoal);
   background:var(--hairline);flex-grow:1}
 .sg{display:flex;align-items:center;justify-content:center;overflow:hidden;
   font:500 10px var(--font-sans);letter-spacing:.1em;text-transform:uppercase;
-  white-space:nowrap}
+  white-space:nowrap;box-sizing:border-box;padding:0 4px}
+.seg > .sg:first-child{padding-left:15px}
+.seg > .sg:last-child{padding-right:15px}
 
 .cols{display:flex;flex-wrap:wrap;gap:var(--s4);margin-top:var(--s6);align-items:flex-start}
 .col-a{flex:1 1 440px;min-width:0}
@@ -154,12 +156,6 @@ tr.total td{font-weight:600;color:var(--black)}
         <p class="delta num" id="figDeltaAbs">&nbsp;</p>
         <p class="note" id="figDeltaNote">&nbsp;</p>
       </div>
-      <div class="card">
-        <p class="lbl">Grew most</p>
-        <p class="ser mid" id="figGrew">&nbsp;</p>
-        <p class="delta num" id="figGrewPct">&nbsp;</p>
-        <p class="note" id="figGrewNote">&nbsp;</p>
-      </div>
     </section>
 
     <section class="card sect">
@@ -168,26 +164,6 @@ tr.total td{font-weight:600;color:var(--black)}
         <p>Total attendance, with the change on the year before</p>
       </div>
       <div class="years" id="years"></div>
-    </section>
-
-    <section class="card card-dark sect-tight" id="basisCard">
-      <div style="display:flex;flex-wrap:wrap;gap:var(--s7);align-items:flex-start">
-        <div style="flex:1 1 420px;min-width:0">
-          <p class="lbl lbl-d">How kids were counted</p>
-          <p style="margin:var(--s3) 0 0;font-size:15px;line-height:1.6;color:var(--on-dark-primary)"
-             id="basisText">&nbsp;</p>
-        </div>
-        <div style="flex:1 1 380px;min-width:0">
-          <table class="dk">
-            <thead><tr>
-              <th scope="col">Year</th>
-              <th scope="col">As counted</th>
-              <th scope="col">Same basis</th>
-            </tr></thead>
-            <tbody id="basisBody"></tbody>
-          </table>
-        </div>
-      </div>
     </section>
 
     <section class="cols">
@@ -226,19 +202,10 @@ tr.total td{font-weight:600;color:var(--black)}
       <div class="card">
         <div class="head">
           <h2 class="ser">Online</h2>
-          <p id="onlineSub">&nbsp;</p>
         </div>
         <p class="note" id="onlineNote">&nbsp;</p>
         <div class="mini" id="onlineChart"></div>
       </div>
-    </section>
-
-    <section class="card sect-tight">
-      <div class="head">
-        <h2 class="ser">Service by service</h2>
-        <p id="svcSub">&nbsp;</p>
-      </div>
-      <div class="svcgrid" id="svcGrid"></div>
     </section>
   </div>
 </div>
@@ -285,6 +252,16 @@ tr.total td{font-weight:600;color:var(--black)}
   function parseDate(d) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || ''));
     return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+  }
+  /* ServiceTime is not in the view, so recover the slot from the name.
+     Adult rows read 'Wed Dec. 24th 2:30 PM', kids rows 'DEC 24 | 2:30 PM';
+     both collapse to the same slot, which is what makes the count right. */
+  function serviceSlot(r) {
+    var s = String(r.ServiceName || '');
+    var m = /(\d{1,2}:\d{2})\s*([AP]M)/i.exec(s);
+    var t = m ? (m[1] + ' ' + m[2].toUpperCase())
+              : String(r.ServiceTime || s);
+    return /\bCT\b/i.test(s) ? t + ' CT' : t;
   }
   function sortTime(t) {
     var m = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(String(t || '').trim());
@@ -341,7 +318,7 @@ tr.total td{font-weight:600;color:var(--black)}
     serviceRows.forEach(function (r) {
       var y = String(r.SeasonYear);
       if (!svcCount[y]) svcCount[y] = {};
-      svcCount[y][r.ServiceDate + '|' + r.ServiceTime] = 1;
+      svcCount[y][r.ServiceDate + '|' + serviceSlot(r)] = 1;
     });
     var nSvc = svcCount[latest] ? Object.keys(svcCount[latest]).length : 0;
     var dates = {};
@@ -354,7 +331,8 @@ tr.total td{font-weight:600;color:var(--black)}
                   + ' the ' + dt.getDate() : d;
     });
     document.getElementById('figTotalSub').textContent =
-      nSvc ? 'Across ' + nSvc + ' services on ' + dayNames.join(' and ') + '.' : '\u00a0';
+      nSvc ? 'Across ' + nSvc + ' service' + (nSvc === 1 ? '' : 's')
+             + ' on ' + dayNames.join(' and ') + '.' : '\u00a0';
 
     document.getElementById('figDeltaLbl').textContent =
       prior ? 'Against ' + prior : 'Against prior year';
@@ -388,22 +366,6 @@ tr.total td{font-weight:600;color:var(--black)}
     var priCamp = (prior && camp[prior]) || {};
     var campList = Object.keys(curCamp).filter(function (k) { return curCamp[k].total > 0; });
 
-    var best = null;
-    campList.forEach(function (k) {
-      var p = priCamp[k] ? priCamp[k].total : 0;
-      if (!p || p < 200) return;
-      var g = pct(curCamp[k].total, p);
-      if (best === null || g > best.g) best = { name: k, g: g, now: curCamp[k].total, ly: p };
-    });
-    if (best) {
-      document.getElementById('figGrew').textContent = best.name;
-      document.getElementById('figGrewPct').textContent =
-        (best.g >= 0 ? 'Up ' : 'Down ') + Math.abs(best.g).toFixed(1) + ' percent';
-      document.getElementById('figGrewNote').textContent =
-        fmt(best.now) + ' against ' + fmt(best.ly);
-    } else {
-      document.getElementById('figGrew').textContent = '\u2014';
-    }
 
     document.getElementById('thCur').textContent = latest;
     document.getElementById('thPri').textContent = prior || 'Prior';
@@ -463,42 +425,6 @@ tr.total td{font-weight:600;color:var(--black)}
       yc.appendChild(col);
     });
 
-    /* ---- basis band ---- */
-    var cutYear = null;
-    years.forEach(function (y) { if (seasons[y].cutover) cutYear = y; });
-    var diffYears = years.filter(function (y) {
-      return Math.abs(seasons[y].reported - seasons[y].sameBasis) > 0.5;
-    });
-    var basisCard = document.getElementById('basisCard');
-    if (!cutYear && !diffYears.length) {
-      basisCard.hidden = true;
-    } else {
-      var txt = 'Kids were counted by hand at the door through '
-        + (cutYear ? (parseInt(cutYear, 10) - 1) : 'the earlier years')
-        + ', and from check-in records from ' + (cutYear || '') + '. '
-        + 'The bars above show each year the way that year was counted. '
-        + 'Same basis is every year on the hand count alone, which is the only '
-        + 'like-for-like comparison across the whole decade.';
-      if (L.elemAll) {
-        txt += ' Elementary ran at every campus for the first time in ' + latest
-             + ', so the kids figure rises for a structural reason as well.';
-      }
-      document.getElementById('basisText').textContent = txt;
-
-      var bb = document.getElementById('basisBody');
-      bb.innerHTML = '';
-      var show = years.slice(Math.max(0, years.length - 4));
-      show.forEach(function (y) {
-        var s = seasons[y];
-        var tr = document.createElement('tr');
-        tr.innerHTML = '<td class="num"></td><td class="num"></td><td class="num quiet"></td>';
-        tr.children[0].textContent = y;
-        tr.children[1].textContent = fmt(s.reported);
-        tr.children[2].textContent = fmt(s.sameBasis);
-        bb.appendChild(tr);
-      });
-    }
-
     /* ---- night split ---- */
     var nights = {};
     nightRows.forEach(function (r) {
@@ -542,57 +468,15 @@ tr.total td{font-weight:600;color:var(--black)}
     document.getElementById('volSub').textContent =
       volYears.length ? volYears[0] + ' onward' : '';
     document.getElementById('volNote').textContent =
-      'People who checked in at a kids door to serve. Counted separately from '
-      + 'the children, never inside the kids figure.'
+      'Adults and students who served in the kids rooms, counted when they '
+      + 'checked in. They are never part of the children\'s figure.'
       + (volYears.length ? ' Check-in began in ' + volYears[0] + '.' : '');
 
     var onYears = years.filter(function (y) { return seasons[y].online > 0; });
     miniChart('onlineChart', onYears, function (y) { return seasons[y].online; });
-    document.getElementById('onlineSub').textContent =
-      onYears.length ? onYears[0] + ' onward' : '';
     document.getElementById('onlineNote').textContent =
       'Online attendance has never been inside the campus figures. It is shown '
       + 'here on its own.';
-
-    /* ---- service by service ---- */
-    var svc = {};
-    serviceRows.filter(function (r) { return String(r.SeasonYear) === latest; })
-      .forEach(function (r) {
-        var d = r.ServiceDate;
-        if (!svc[d]) svc[d] = { day: r.ServiceDayAbbrev, rows: {} };
-        var k = r.ServiceTime || r.ServiceName;
-        if (!svc[d].rows[k]) svc[d].rows[k] = { time: k, total: 0, adult: 0, kids: 0 };
-        svc[d].rows[k].total += n(r.TotalReported);
-        svc[d].rows[k].adult += n(r.AdultInPerson);
-        svc[d].rows[k].kids  += n(r.KidsReported);
-      });
-    document.getElementById('svcSub').textContent = 'Church wide, Christmas ' + latest;
-    var sg = document.getElementById('svcGrid');
-    sg.innerHTML = '';
-    Object.keys(svc).sort().forEach(function (d) {
-      var dt = parseDate(d);
-      var box = document.createElement('div');
-      box.innerHTML = '<p class="lbl"></p><table><thead><tr>'
-        + '<th scope="col">Service</th><th scope="col">Total</th>'
-        + '<th scope="col">Adult</th><th scope="col">Kids</th>'
-        + '</tr></thead><tbody></tbody></table>';
-      box.querySelector('.lbl').textContent = dt
-        ? dt.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
-        : d;
-      var body = box.querySelector('tbody');
-      var list = Object.keys(svc[d].rows).map(function (k) { return svc[d].rows[k]; });
-      list.sort(function (a, b) { return sortTime(a.time) - sortTime(b.time); });
-      list.forEach(function (r) {
-        var tr = document.createElement('tr');
-        tr.innerHTML = '<td></td><td class="num"></td><td class="num quiet"></td><td class="num quiet"></td>';
-        tr.children[0].textContent = r.time;
-        tr.children[1].textContent = fmt(r.total);
-        tr.children[2].textContent = fmt(r.adult);
-        tr.children[3].textContent = r.kids ? fmt(r.kids) : '\u2014';
-        body.appendChild(tr);
-      });
-      sg.appendChild(box);
-    });
 
     msg.hidden = true;
     board.hidden = false;
