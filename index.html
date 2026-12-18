@@ -265,7 +265,9 @@ tr.total td{font-weight:600;color:var(--black)}
   }
 
   function rowsFrom(table) {
-    var cols = table.columns.map(function (c) { return c.fieldName; });
+    var cols = table.columns.map(function (c) {
+      return c.fieldName.replace(/^(SUM|MAX|MIN|AVG|CNT|ATTR)\((.+)\)$/, '$2');
+    });
     return table.data.map(function (r) {
       var o = {};
       for (var i = 0; i < cols.length; i++) { o[cols[i]] = r[i].value; }
@@ -273,14 +275,6 @@ tr.total td{font-weight:600;color:var(--black)}
     });
   }
   function readSheet(ws) {
-    if (typeof ws.getSummaryDataReaderAsync === 'function') {
-      return ws.getSummaryDataReaderAsync(undefined, { ignoreSelection: true })
-        .then(function (rd) {
-          return rd.getAllPagesAsync().then(function (t) {
-            return rd.releaseAsync().then(function () { return rowsFrom(t); });
-          });
-        });
-    }
     return ws.getSummaryDataAsync({ ignoreSelection: true }).then(rowsFrom);
   }
   function findSheet(d, name) {
