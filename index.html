@@ -83,7 +83,7 @@ header{background:var(--charcoal);
   background:var(--hairline);flex-grow:1}
 .seg > .sg + .sg{border-left:1px solid rgba(255,255,255,.7)}
 .sg{display:flex;align-items:center;justify-content:center;overflow:hidden;
-  font:500 10px var(--font-sans);letter-spacing:.1em;text-transform:uppercase;
+  font:500 11px var(--font-sans);letter-spacing:.06em;text-transform:uppercase;
   white-space:nowrap;box-sizing:border-box;padding:0 4px}
 .seg > .sg:first-child{padding-left:15px}
 .seg > .sg:last-child{padding-right:15px}
@@ -175,8 +175,8 @@ tr.total td{font-weight:600;color:var(--black)}
 
     <section class="cols">
       <div class="card col-a">
-        <div class="head"><h2 class="ser">Which nights people came</h2></div>
-        <p class="note">Christmas Eve lands on a different weekday each year</p>
+        <div class="head"><h2 class="ser">Christmas Eve against the nights before</h2></div>
+        <p class="note">Each bar is one season's attendance, split by the day it was served. Christmas Eve is the dark part.</p>
         <div class="nights" id="nights"></div>
       </div>
 
@@ -461,7 +461,9 @@ tr.total td{font-weight:600;color:var(--black)}
     var nw = document.getElementById('nights');
     nw.innerHTML = '';
     years.forEach(function (y) {
-      var parts = Object.keys(nights[y] || {}).map(function (k) { return nights[y][k]; });
+      var parts = Object.keys(nights[y] || {})
+        .map(function (k) { return nights[y][k]; })
+        .filter(function (p) { return p.v > 0; });
       parts.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
       var tot = parts.reduce(function (a, p) { return a + p.v; }, 0);
       if (!tot) return;
@@ -470,19 +472,25 @@ tr.total td{font-weight:600;color:var(--black)}
       row.innerHTML = '<span class="nyear num"></span><div class="seg"></div>';
       row.querySelector('.nyear').textContent = y;
       var seg = row.querySelector('.seg');
-      var maxV = parts.reduce(function (a, p) { return Math.max(a, p.v); }, 0);
       parts.forEach(function (p) {
         var share = p.v / tot * 100;
+        var dt = parseDate(p.date);
+        var lbl = dt ? dt.toLocaleDateString('en-US',
+                       { month: 'short', day: 'numeric' }) : p.day;
+        /* Christmas Eve is the dark one every year, whether or not it
+           happens to be the biggest. That is the comparison people want. */
+        var eve = dt && dt.getMonth() === 11 && dt.getDate() === 24;
         var d = document.createElement('div');
         d.className = 'sg';
         d.style.flex = '0 0 ' + share + '%';
         d.style.minWidth = '0';
-        var lead = p.v === maxV;
-        d.style.background = lead ? 'var(--charcoal)' : 'var(--light-gray)';
-        d.style.color = lead ? 'var(--on-dark-primary)' : 'var(--black)';
-        d.title = p.day + ' \u2014 ' + fmt(p.v) + ' (' + Math.round(share) + '%)';
-        d.textContent = share >= 14 ? (p.day + ' ' + Math.round(share) + '%')
-                      : share >= 7  ? p.day
+        d.style.background = eve ? 'var(--charcoal)' : 'var(--light-gray)';
+        d.style.color = eve ? 'var(--on-dark-primary)' : 'var(--black)';
+        d.title = (dt ? dt.toLocaleDateString('en-US',
+                    { weekday: 'long', month: 'long', day: 'numeric' }) : p.day)
+                  + ' \u2014 ' + fmt(p.v) + ', ' + Math.round(share) + '%';
+        d.textContent = share >= 20 ? (lbl + '  ' + fmt(p.v))
+                      : share >= 8  ? lbl
                       : '';
         seg.appendChild(d);
       });
