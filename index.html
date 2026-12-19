@@ -45,7 +45,7 @@ header{background:var(--charcoal);
 .sect{margin-top:var(--s6)}
 .sect-tight{margin-top:var(--s4)}
 
-.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s4)}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s4)}
 .figs .wide{grid-column:span 2}
 .big{margin:var(--s3) 0 0;font-size:clamp(40px,6vw,72px);line-height:1;color:var(--black)}
 .mid{margin:var(--s3) 0 0;font-size:clamp(24px,3vw,40px);line-height:1.08;color:var(--black)}
@@ -76,19 +76,20 @@ header{background:var(--charcoal);
 .mlab{margin:8px 0 0;font-size:12px;color:var(--dark-gray);text-align:center}
 
 /* night split */
-.nights{margin-top:var(--s5);display:flex;flex-direction:column;gap:14px}
+.nights{margin-top:var(--s5);display:flex;flex-direction:column;gap:14px;flex:1;justify-content:space-evenly}
 .nrow{display:flex;align-items:center;gap:14px}
 .nyear{font-size:13px;color:var(--dark-gray);width:38px;flex-shrink:0}
-.seg{height:30px;display:flex;border-radius:100px;overflow:hidden;
+.seg{height:34px;display:flex;border-radius:100px;overflow:hidden;
   background:var(--hairline);flex-grow:1}
+.seg > .sg + .sg{border-left:1px solid rgba(255,255,255,.7)}
 .sg{display:flex;align-items:center;justify-content:center;overflow:hidden;
   font:500 10px var(--font-sans);letter-spacing:.1em;text-transform:uppercase;
   white-space:nowrap;box-sizing:border-box;padding:0 4px}
 .seg > .sg:first-child{padding-left:15px}
 .seg > .sg:last-child{padding-right:15px}
 
-.cols{display:flex;flex-wrap:wrap;gap:var(--s4);margin-top:var(--s6);align-items:flex-start}
-.col-a{flex:1 1 440px;min-width:0}
+.cols{display:flex;flex-wrap:wrap;gap:var(--s4);margin-top:var(--s6);align-items:stretch}
+.col-a{flex:1 1 440px;min-width:0;display:flex;flex-direction:column}
 .col-b{flex:999 1 500px;min-width:0}
 .half{display:flex;flex-wrap:wrap;gap:var(--s4);margin-top:var(--s6)}
 .half > *{flex:1 1 420px;min-width:0}
@@ -156,11 +157,17 @@ tr.total td{font-weight:600;color:var(--black)}
         <p class="delta num" id="figDeltaAbs">&nbsp;</p>
         <p class="note" id="figDeltaNote">&nbsp;</p>
       </div>
+      <div class="card">
+        <p class="lbl">Children</p>
+        <p class="ser num mid" id="figKids">&nbsp;</p>
+        <p class="delta num" id="figKidsPct">&nbsp;</p>
+        <p class="note" id="figKidsNote">&nbsp;</p>
+      </div>
     </section>
 
     <section class="card sect">
       <div class="head">
-        <h2 class="ser">Ten Christmases</h2>
+        <h2 class="ser">Christmas by year</h2>
         <p>Total attendance, with the change on the year before</p>
       </div>
       <div class="years" id="years"></div>
@@ -299,7 +306,10 @@ tr.total td{font-weight:600;color:var(--black)}
       if (r.KidsSource) s.source = r.KidsSource;
     });
 
-    var years = Object.keys(seasons).sort();
+    var FROM_YEAR = '2019';   /* 2017 and 2018 are left off the board */
+    var years = Object.keys(seasons).sort().filter(function (y) {
+      return y >= FROM_YEAR;
+    });
     if (!years.length) { fail('The season feed returned no rows.'); return; }
 
     var latest = years[years.length - 1];
@@ -364,8 +374,22 @@ tr.total td{font-weight:600;color:var(--black)}
 
     var curCamp = camp[latest] || {};
     var priCamp = (prior && camp[prior]) || {};
-    var campList = Object.keys(curCamp).filter(function (k) { return curCamp[k].total > 0; });
+    /* Left out of the campus table only. The All campuses row and every
+       year total come from the season feed, so they still include it. */
+    var CAMPUS_HIDDEN = ['Multination Fellowship'];
+    var campList = Object.keys(curCamp).filter(function (k) {
+      return curCamp[k].total > 0 && CAMPUS_HIDDEN.indexOf(k) === -1;
+    });
 
+
+    document.getElementById('figKids').textContent = fmt(L.kids);
+    if (P && P.kids) {
+      var kp = pct(L.kids, P.kids);
+      document.getElementById('figKidsPct').textContent =
+        (kp >= 0 ? 'Up ' : 'Down ') + Math.abs(kp).toFixed(1) + ' percent';
+      document.getElementById('figKidsNote').textContent =
+        'against ' + fmt(P.kids) + ' in ' + prior;
+    }
 
     document.getElementById('thCur').textContent = latest;
     document.getElementById('thPri').textContent = prior || 'Prior';
@@ -446,16 +470,20 @@ tr.total td{font-weight:600;color:var(--black)}
       row.innerHTML = '<span class="nyear num"></span><div class="seg"></div>';
       row.querySelector('.nyear').textContent = y;
       var seg = row.querySelector('.seg');
-      parts.forEach(function (p, i) {
+      var maxV = parts.reduce(function (a, p) { return Math.max(a, p.v); }, 0);
+      parts.forEach(function (p) {
         var share = p.v / tot * 100;
         var d = document.createElement('div');
         d.className = 'sg';
         d.style.flex = '0 0 ' + share + '%';
         d.style.minWidth = '0';
-        var dark = (i % 2 === 1) || parts.length === 1;
-        d.style.background = dark ? 'var(--charcoal)' : 'var(--light-gray)';
-        d.style.color = dark ? 'var(--on-dark-primary)' : 'var(--black)';
-        d.textContent = share >= 12 ? (p.day + ' ' + Math.round(share) + '%') : '';
+        var lead = p.v === maxV;
+        d.style.background = lead ? 'var(--charcoal)' : 'var(--light-gray)';
+        d.style.color = lead ? 'var(--on-dark-primary)' : 'var(--black)';
+        d.title = p.day + ' \u2014 ' + fmt(p.v) + ' (' + Math.round(share) + '%)';
+        d.textContent = share >= 14 ? (p.day + ' ' + Math.round(share) + '%')
+                      : share >= 7  ? p.day
+                      : '';
         seg.appendChild(d);
       });
       nw.appendChild(row);
