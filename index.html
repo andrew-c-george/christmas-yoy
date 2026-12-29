@@ -85,7 +85,7 @@ header{background:var(--charcoal);
 .mlab{margin:8px 0 0;font-size:12px;color:var(--dark-gray);text-align:center}
 
 /* night split */
-.nights{margin-top:var(--s5);display:flex;flex-direction:column;gap:14px;flex:1;justify-content:space-evenly}
+.nights{margin-top:var(--s5);display:flex;flex-direction:column;gap:14px}
 .nrow{display:flex;align-items:center;gap:14px}
 .nyear{font-size:13px;color:var(--dark-gray);width:38px;flex-shrink:0}
 .neve{width:46px;flex-shrink:0;text-align:right;font-size:13px;color:var(--black);
@@ -234,7 +234,7 @@ td .tag{margin-left:8px;font:500 10px var(--font-sans);letter-spacing:.14em;
 
     <section class="card sect">
       <div class="head"><h2 class="ser">Which night people come</h2></div>
-      <p class="note">Each bar is one season split by the night served, earliest on the left. Christmas Eve is the dark part, and its share of the season is given at the right.</p>
+      <p class="note" id="nightNote">&nbsp;</p>
       <div class="nights" id="nights"></div>
     </section>
   </div>
@@ -559,6 +559,19 @@ td .tag{margin-left:8px;font:500 10px var(--font-sans);letter-spacing:.14em;
       if (!nights[y][k]) nights[y][k] = { date: k, day: r.ServiceDayAbbrev, v: 0 };
       nights[y][k].v += n(r.TotalReported);
     });
+    /* The night split only compares like with like. From 2024 on, every
+       season has run the same two nights -- Christmas Eve eve and Christmas
+       Eve -- so the mix is a real comparison. Earlier seasons ran anywhere
+       from one night to four, and reading them side by side told you more
+       about the schedule than about when people chose to come. */
+    var NIGHT_FROM_YEAR = '2024';
+    var nightYears = years.filter(function (y) { return y >= NIGHT_FROM_YEAR; });
+
+    document.getElementById('nightNote').textContent =
+      'Seasons from ' + NIGHT_FROM_YEAR + ' on, which have all run the same two '
+      + 'nights: Christmas Eve eve and Christmas Eve. Christmas Eve is the dark '
+      + 'part, and its share of the season is given at the right.';
+
     var nw = document.getElementById('nights');
     nw.innerHTML = '';
     var key = document.createElement('div');
@@ -566,7 +579,7 @@ td .tag{margin-left:8px;font:500 10px var(--font-sans);letter-spacing:.14em;
     key.innerHTML = '<span class="nyear"></span><div class="seg"></div>'
                   + '<span class="neve">Eve</span>';
     nw.appendChild(key);
-    years.forEach(function (y) {
+    nightYears.forEach(function (y) {
       var parts = Object.keys(nights[y] || {})
         .map(function (k) { return nights[y][k]; })
         .filter(function (p) { return p.v > 0; });
