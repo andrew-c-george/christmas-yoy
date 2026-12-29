@@ -191,7 +191,7 @@ td .tag{margin-left:8px;font:500 10px var(--font-sans);letter-spacing:.14em;
     <section class="card sect">
       <div class="head">
         <h2 class="ser">Christmas by year</h2>
-        <p>Total attendance, with the change on the year before</p>
+        <p>Total attendance and year-over-year change</p>
       </div>
       <div class="years" id="years"></div>
     </section>
@@ -201,7 +201,6 @@ td .tag{margin-left:8px;font:500 10px var(--font-sans);letter-spacing:.14em;
         <div class="card">
           <div class="head">
             <h2 class="ser">Children's ministry volunteers</h2>
-            <p id="volSub">&nbsp;</p>
           </div>
           <p class="note" id="volNote">&nbsp;</p>
           <div class="mini" id="volChart"></div>
@@ -233,8 +232,8 @@ td .tag{margin-left:8px;font:500 10px var(--font-sans);letter-spacing:.14em;
     </section>
 
     <section class="card sect">
-      <div class="head"><h2 class="ser">Which night people come</h2></div>
-      <p class="note" id="nightNote">&nbsp;</p>
+      <div class="head"><h2 class="ser">Attendance by night</h2></div>
+      <p class="note">How each season divides between the two nights, with Christmas Eve's share at the right.</p>
       <div class="nights" id="nights"></div>
     </section>
   </div>
@@ -393,19 +392,13 @@ td .tag{margin-left:8px;font:500 10px var(--font-sans);letter-spacing:.14em;
       if (!svcCount[y]) svcCount[y] = {};
       svcCount[y][r.ServiceDate + '|' + serviceSlot(r)] = 1;
     });
+    /* Keyed on date and time with no campus, so this is the number of
+       distinct service times in the season, not the number of services
+       held. Saying so keeps online campuses from muddying it. */
     var nSvc = svcCount[latest] ? Object.keys(svcCount[latest]).length : 0;
-    var dates = {};
-    (nightRows || []).forEach(function (r) {
-      if (String(r.SeasonYear) === latest) dates[r.ServiceDate] = r.ServiceDayAbbrev;
-    });
-    var dayNames = Object.keys(dates).sort().map(function (d) {
-      var dt = parseDate(d);
-      return dt ? dt.toLocaleDateString('en-US', { weekday: 'long' })
-                  + ' the ' + dt.getDate() : d;
-    });
     document.getElementById('figTotalSub').textContent =
-      nSvc ? 'Across ' + nSvc + ' service' + (nSvc === 1 ? '' : 's')
-             + ' on ' + dayNames.join(' and ') + '.' : '\u00a0';
+      nSvc ? 'Across ' + nSvc + ' service time' + (nSvc === 1 ? '' : 's') + '.'
+           : '\u00a0';
 
     document.getElementById('figDeltaLbl').textContent =
       prior ? 'Against ' + prior : 'Against prior year';
@@ -474,8 +467,7 @@ td .tag{margin-left:8px;font:500 10px var(--font-sans);letter-spacing:.14em;
        Some of the rise here is that move, not more families. */
     if (L.elemAll && !(P && P.elemAll)) {
       kidsNote += (kidsNote ? ' ' : '')
-        + 'Elementary ran at every campus for the first time this year, so '
-        + 'children who would have sat in the adult service are counted here.';
+        + 'Elementary ran at every campus for the first time this year.';
     }
     document.getElementById('figKidsNote').textContent = kidsNote || '\u00a0';
 
@@ -567,11 +559,6 @@ td .tag{margin-left:8px;font:500 10px var(--font-sans);letter-spacing:.14em;
     var NIGHT_FROM_YEAR = '2024';
     var nightYears = years.filter(function (y) { return y >= NIGHT_FROM_YEAR; });
 
-    document.getElementById('nightNote').textContent =
-      'Seasons from ' + NIGHT_FROM_YEAR + ' on, which have all run the same two '
-      + 'nights: Christmas Eve eve and Christmas Eve. Christmas Eve is the dark '
-      + 'part, and its share of the season is given at the right.';
-
     var nw = document.getElementById('nights');
     nw.innerHTML = '';
     var key = document.createElement('div');
@@ -630,19 +617,15 @@ td .tag{margin-left:8px;font:500 10px var(--font-sans);letter-spacing:.14em;
     /* ---- volunteers and online ---- */
     miniChart('volChart', years.filter(function (y) { return seasons[y].volTracked; }),
       function (y) { return seasons[y].vols; });
-    var volYears = years.filter(function (y) { return seasons[y].volTracked; });
-    document.getElementById('volSub').textContent =
-      volYears.length ? volYears[0] + ' onward' : '';
     document.getElementById('volNote').textContent =
-      'Adults and students who served in the kids rooms, counted when they '
-      + 'checked in. They are never part of the children\'s figure.'
-      + (volYears.length ? ' Check-in began in ' + volYears[0] + '.' : '');
+      'Adults and students serving in the kids rooms. Counted separately from '
+      + 'the children\'s figure.';
 
     var onYears = years.filter(function (y) { return seasons[y].online > 0; });
     miniChart('onlineChart', onYears, function (y) { return seasons[y].online; });
     document.getElementById('onlineNote').textContent =
-      'Online attendance has never been inside the campus figures. It is shown '
-      + 'here on its own.';
+      'Online attendance is reported separately and is not included in the '
+      + 'totals above.';
 
     msg.hidden = true;
     board.hidden = false;
@@ -695,8 +678,8 @@ td .tag{margin-left:8px;font:500 10px var(--font-sans);letter-spacing:.14em;
     el.hidden = false;
     el.innerHTML = '<span class="pk">Still to report</span><span></span>';
     el.lastChild.innerHTML = '<b></b> ' + (pending.length === 1 ? 'has' : 'have')
-      + ' not entered adult worship attendance for every Christmas ' + latest
-      + ' service. Every figure on this page will rise as they do.';
+      + ' not finished entering adult worship attendance.'
+      + ' Totals will change as they report.';
     el.lastChild.querySelector('b').textContent = list;
     return pending;
   }
