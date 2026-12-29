@@ -52,6 +52,15 @@ header{background:var(--charcoal);
 .sub{margin:var(--s3) 0 0;font-size:14px;line-height:1.5}
 .delta{margin:10px 0 0;font-size:15px;font-weight:500;color:var(--black)}
 .note{margin:6px 0 0;font-size:12px;color:var(--dark-gray)}
+.brk{margin:10px 0 0;font-size:13px;color:var(--dark-gray);line-height:1.5}
+.brk b{font-weight:500;color:var(--black)}
+
+.pending{display:flex;gap:12px;align-items:flex-start;margin:0 0 var(--s4);
+  padding:13px 16px;background:#FAF4E6;border:1px solid #E6D9B8;
+  border-radius:10px;font-size:13px;line-height:1.5;color:var(--charcoal)}
+.pending .pk{flex-shrink:0;font:500 11px var(--font-sans);letter-spacing:.18em;
+  text-transform:uppercase;color:#8A6D1F;padding-top:1px}
+.pending b{font-weight:600}
 
 .head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3)}
 .head h2{margin:0;font-size:20px;letter-spacing:-.012em;color:var(--charcoal)}
@@ -79,6 +88,13 @@ header{background:var(--charcoal);
 .nights{margin-top:var(--s5);display:flex;flex-direction:column;gap:14px;flex:1;justify-content:space-evenly}
 .nrow{display:flex;align-items:center;gap:14px}
 .nyear{font-size:13px;color:var(--dark-gray);width:38px;flex-shrink:0}
+.neve{width:46px;flex-shrink:0;text-align:right;font-size:13px;color:var(--black);
+  font-variant-numeric:tabular-nums}
+.nkey{display:flex;align-items:center;gap:14px;margin-top:var(--s4);
+  font:500 11px var(--font-sans);letter-spacing:.18em;text-transform:uppercase;
+  color:var(--mid-gray)}
+.nkey .nyear,.nkey .neve{color:var(--mid-gray)}
+.nkey .seg{background:none;height:auto;border-radius:0}
 .seg{height:34px;display:flex;border-radius:100px;overflow:hidden;
   background:var(--hairline);flex-grow:1}
 .seg > .sg + .sg{border-left:1px solid rgba(255,255,255,.7)}
@@ -103,6 +119,8 @@ th:first-child,td:first-child{text-align:left;white-space:normal}
 tr:last-child td{border-bottom:none}
 td.quiet{color:var(--dark-gray)}
 tr.total td{font-weight:600;color:var(--black)}
+td .tag{margin-left:8px;font:500 10px var(--font-sans);letter-spacing:.14em;
+  text-transform:uppercase;color:var(--mid-gray)}
 .dk th{color:var(--on-dark-body);border-color:var(--on-dark-decorative)}
 .dk td{color:var(--on-dark-primary);border-color:var(--on-dark-decorative)}
 .dk td.quiet{color:var(--on-dark-body)}
@@ -145,6 +163,8 @@ tr.total td{font-weight:600;color:var(--black)}
   </header>
 
   <div class="main">
+    <div class="pending" id="pending" hidden></div>
+
     <section class="figs">
       <div class="card wide">
         <p class="lbl" id="figTotalLbl">&nbsp;</p>
@@ -161,6 +181,7 @@ tr.total td{font-weight:600;color:var(--black)}
         <p class="lbl">Children</p>
         <p class="ser num mid" id="figKids">&nbsp;</p>
         <p class="delta num" id="figKidsPct">&nbsp;</p>
+        <p class="brk num" id="figKidsBreak" hidden></p>
         <p class="note" id="figKidsNote">&nbsp;</p>
       </div>
     </section>
@@ -175,8 +196,8 @@ tr.total td{font-weight:600;color:var(--black)}
 
     <section class="cols">
       <div class="card col-a">
-        <div class="head"><h2 class="ser">Christmas Eve against the nights before</h2></div>
-        <p class="note">Each bar is one season's attendance, split by the day it was served. Christmas Eve is the dark part.</p>
+        <div class="head"><h2 class="ser">Which night people come</h2></div>
+        <p class="note">Each bar is one season split by the night served, earliest on the left. Christmas Eve is the dark part, and its share of the season is given at the right.</p>
         <div class="nights" id="nights"></div>
       </div>
 
@@ -200,7 +221,7 @@ tr.total td{font-weight:600;color:var(--black)}
     <section class="half">
       <div class="card">
         <div class="head">
-          <h2 class="ser">Volunteers with children</h2>
+          <h2 class="ser">Children's ministry volunteers</h2>
           <p id="volSub">&nbsp;</p>
         </div>
         <p class="note" id="volNote">&nbsp;</p>
@@ -326,7 +347,8 @@ tr.total td{font-weight:600;color:var(--black)}
       if (!seasons[y]) {
         seasons[y] = {
           year: y, reported: 0, sameBasis: 0, adult: 0, online: 0,
-          kids: 0, vols: 0, volTracked: false, cutover: false, elemAll: false,
+          kids: 0, ec: 0, elem: 0, vols: 0,
+          volTracked: false, cutover: false, elemAll: false,
           source: r.KidsSource || ''
         };
       }
@@ -336,6 +358,8 @@ tr.total td{font-weight:600;color:var(--black)}
       s.adult     += n(r.AdultInPerson);
       s.online    += n(r.AdultOnline);
       s.kids      += n(r.KidsReported);
+      s.ec        += n(r.EarlyChildhoodCheckedIn);
+      s.elem      += n(r.ElementaryCheckedIn);
       s.vols      += n(r.KidsVolunteers);
       if (n(r.VolunteersTracked) === 1) s.volTracked = true;
       if (n(r.IsCutoverYear) === 1) s.cutover = true;
@@ -424,9 +448,37 @@ tr.total td{font-weight:600;color:var(--black)}
       var kp = pct(L.kids, P.kids);
       document.getElementById('figKidsPct').textContent =
         (kp >= 0 ? 'Up ' : 'Down ') + Math.abs(kp).toFixed(1) + ' percent';
-      document.getElementById('figKidsNote').textContent =
-        'against ' + fmt(P.kids) + ' in ' + prior;
     }
+
+    /* Early childhood against elementary. Only meaningful once children are
+       counted at check-in: before that the figure is a hand count with no
+       split behind it. The remainder is Shine and the holiday rooms, shown
+       so the three parts add to the figure above. */
+    var brk = document.getElementById('figKidsBreak');
+    if (L.source === 'Check-in' && (L.ec || L.elem)) {
+      var other = Math.max(L.kids - L.ec - L.elem, 0);
+      brk.innerHTML = 'Early childhood <b></b> &middot; Elementary <b></b>'
+                    + (other ? ' &middot; Other rooms <b></b>' : '');
+      var bs = brk.querySelectorAll('b');
+      bs[0].textContent = fmt(L.ec);
+      bs[1].textContent = fmt(L.elem);
+      if (other) bs[2].textContent = fmt(other);
+      brk.hidden = false;
+    }
+
+    var kidsNote = (P && P.kids) ? 'Against ' + fmt(P.kids) + ' in ' + prior + '.' : '';
+    /* The year elementary reaches every campus, the children's figure picks
+       up first through fifth graders who used to sit in the adult service.
+       Some of the rise here is that move, not more families. */
+    if (L.elemAll && !(P && P.elemAll)) {
+      kidsNote += (kidsNote ? ' ' : '')
+        + 'Elementary ran at every campus for the first time this year, so '
+        + 'children who would have sat in the adult service are counted here.';
+    }
+    document.getElementById('figKidsNote').textContent = kidsNote || '\u00a0';
+
+    /* ---- campuses still to report ---- */
+    var pendingCampuses = renderPending(serviceRows, campusRows, latest);
 
     document.getElementById('thCur').textContent = latest;
     document.getElementById('thPri').textContent = prior || 'Prior';
@@ -448,11 +500,22 @@ tr.total td{font-weight:600;color:var(--black)}
     }).sort(function (a, b) { return b.now - a.now; })
       .forEach(function (row) {
         var tr = document.createElement('tr');
-        tr.innerHTML = '<td></td><td class="num"></td><td class="num quiet"></td><td class="num"></td>';
-        tr.children[0].textContent = row.name;
+        tr.innerHTML = '<td><span></span></td><td class="num"></td>'
+                     + '<td class="num quiet"></td><td class="num"></td>';
+        var waiting = pendingCampuses.indexOf(row.name) !== -1;
+        tr.children[0].firstChild.textContent = row.name;
+        if (waiting) {
+          var tag = document.createElement('span');
+          tag.className = 'tag';
+          tag.textContent = 'still reporting';
+          tr.children[0].appendChild(tag);
+        }
         tr.children[1].textContent = fmt(row.now);
         tr.children[2].textContent = row.ly ? fmt(row.ly) : '\u2014';
-        tr.children[3].textContent = row.ly ? signed(pct(row.now, row.ly)) : '\u2014';
+        /* A campus part way through entering adults would otherwise show a
+           steep fall against last year that is only missing data. */
+        tr.children[3].textContent =
+          (waiting || !row.ly) ? '\u2014' : signed(pct(row.now, row.ly));
         tb.appendChild(tr);
       });
 
@@ -474,14 +537,13 @@ tr.total td{font-weight:600;color:var(--black)}
       col.className = 'ycol';
       col.innerHTML =
         '<p class="ychg num"></p><p class="ser num yval"></p>'
-        + '<div class="ybar"></div><p class="ycut"></p><p class="num ylab"></p>';
+        + '<div class="ybar"></div><p class="num ylab"></p>';
       col.querySelector('.ychg').textContent = chg === null ? '\u2014' : signed(chg, 0);
       col.querySelector('.ychg').style.color = isLast ? 'var(--black)' : 'var(--dark-gray)';
       col.querySelector('.yval').textContent = fmt(s.reported);
       var bar = col.querySelector('.ybar');
       bar.style.height = Math.max(Math.round(s.reported / ceil * H), 2) + 'px';
       bar.style.background = isLast ? 'var(--charcoal)' : 'var(--light-gray)';
-      col.querySelector('.ycut').textContent = s.cutover ? 'New basis' : '';
       col.querySelector('.ylab').textContent = y;
       yc.appendChild(col);
     });
@@ -497,6 +559,11 @@ tr.total td{font-weight:600;color:var(--black)}
     });
     var nw = document.getElementById('nights');
     nw.innerHTML = '';
+    var key = document.createElement('div');
+    key.className = 'nkey';
+    key.innerHTML = '<span class="nyear"></span><div class="seg"></div>'
+                  + '<span class="neve">Eve</span>';
+    nw.appendChild(key);
     years.forEach(function (y) {
       var parts = Object.keys(nights[y] || {})
         .map(function (k) { return nights[y][k]; })
@@ -506,17 +573,22 @@ tr.total td{font-weight:600;color:var(--black)}
       if (!tot) return;
       var row = document.createElement('div');
       row.className = 'nrow';
-      row.innerHTML = '<span class="nyear num"></span><div class="seg"></div>';
+      row.innerHTML = '<span class="nyear num"></span><div class="seg"></div>'
+                    + '<span class="neve num"></span>';
       row.querySelector('.nyear').textContent = y;
       var seg = row.querySelector('.seg');
+      var eveShare = 0;
       parts.forEach(function (p) {
         var share = p.v / tot * 100;
         var dt = parseDate(p.date);
-        var lbl = dt ? dt.toLocaleDateString('en-US',
-                       { month: 'short', day: 'numeric' }) : p.day;
+        /* The weekday is the point: Christmas Eve lands on a different one
+           every year, and that is what moves the mix. */
+        var lbl = dt ? dt.toLocaleDateString('en-US', { weekday: 'short' })
+                       + ' ' + dt.getDate() : p.day;
         /* Christmas Eve is the dark one every year, whether or not it
            happens to be the biggest. That is the comparison people want. */
         var eve = dt && dt.getMonth() === 11 && dt.getDate() === 24;
+        if (eve) eveShare = share;
         var d = document.createElement('div');
         d.className = 'sg';
         d.style.flex = '0 0 ' + share + '%';
@@ -526,11 +598,16 @@ tr.total td{font-weight:600;color:var(--black)}
         d.title = (dt ? dt.toLocaleDateString('en-US',
                     { weekday: 'long', month: 'long', day: 'numeric' }) : p.day)
                   + ' \u2014 ' + fmt(p.v) + ', ' + Math.round(share) + '%';
-        d.textContent = share >= 20 ? (lbl + '  ' + fmt(p.v))
-                      : share >= 8  ? lbl
+        /* Room runs out fast in a narrow segment, and a half clipped word
+           reads worse than a bare date. */
+        d.textContent = share >= 30 ? (lbl + '  ' + fmt(p.v))
+                      : share >= 14 ? lbl
+                      : share >= 5  ? String(dt ? dt.getDate() : '')
                       : '';
         seg.appendChild(d);
       });
+      row.querySelector('.neve').textContent =
+        eveShare ? Math.round(eveShare) + '%' : '\u2014';
       nw.appendChild(row);
     });
 
@@ -553,6 +630,59 @@ tr.total td{font-weight:600;color:var(--black)}
 
     msg.hidden = true;
     board.hidden = false;
+  }
+
+  /* A campus stays in the note until every one of its Christmas services
+     carries an adult worship figure. One service arrives as two rows, the
+     adult count and the check-in count, named differently, so the slot is
+     the unit: it is reported once any row for it has adults. */
+  function renderPending(serviceRows, campusRows, latest) {
+    var el = document.getElementById('pending');
+    var sample = serviceRows[0] || {};
+    if (!('CampusName' in sample) || !('AdultInPerson' in sample)) {
+      el.hidden = false;
+      el.innerHTML = '<span class="pk">Setup</span><span></span>';
+      el.lastChild.textContent =
+        'Add CampusName and AdultInPerson to the feed_yoy_service worksheet '
+        + 'so this panel can name the campuses that have not yet entered '
+        + 'their Christmas adult worship attendance.';
+      return [];
+    }
+
+    /* A campus that only ever meets online has no in-person figure to
+       enter, so it is never pending. */
+    var inPerson = {};
+    campusRows.forEach(function (r) {
+      if (r.CampusName) {
+        inPerson[r.CampusName] = (inPerson[r.CampusName] || 0) + n(r.AdultInPerson);
+      }
+    });
+
+    var slots = {};
+    serviceRows.forEach(function (r) {
+      if (String(r.SeasonYear) !== latest || !r.CampusName) return;
+      var key = r.ServiceDate + '|' + serviceSlot(r);
+      if (!slots[r.CampusName]) slots[r.CampusName] = {};
+      if (!slots[r.CampusName][key]) slots[r.CampusName][key] = 0;
+      if (n(r.AdultInPerson) > 0) slots[r.CampusName][key] = 1;
+    });
+
+    var pending = Object.keys(slots).filter(function (k) {
+      if (!inPerson[k]) return false;
+      return Object.keys(slots[k]).some(function (key) { return !slots[k][key]; });
+    }).sort();
+
+    if (!pending.length) { el.hidden = true; return []; }
+
+    var list = pending.length === 1 ? pending[0]
+      : pending.slice(0, -1).join(', ') + ' and ' + pending[pending.length - 1];
+    el.hidden = false;
+    el.innerHTML = '<span class="pk">Still to report</span><span></span>';
+    el.lastChild.innerHTML = '<b></b> ' + (pending.length === 1 ? 'has' : 'have')
+      + ' not entered adult worship attendance for every Christmas ' + latest
+      + ' service. Every figure on this page will rise as they do.';
+    el.lastChild.querySelector('b').textContent = list;
+    return pending;
   }
 
   function miniChart(id, yrs, pick) {
