@@ -105,7 +105,9 @@ header{background:var(--charcoal);
 .seg > .sg:last-child{padding-right:15px}
 
 .cols{display:flex;flex-wrap:wrap;gap:var(--s4);margin-top:var(--s6);align-items:stretch}
-.col-a{flex:1 1 440px;min-width:0;display:flex;flex-direction:column}
+.col-a{flex:1 1 440px;min-width:0;display:flex;flex-direction:column;gap:var(--s4)}
+.col-a > .card{flex:1 1 0;display:flex;flex-direction:column}
+.col-a .mini{flex:1 1 auto;height:auto;min-height:150px}
 .col-b{flex:999 1 500px;min-width:0}
 .half{display:flex;flex-wrap:wrap;gap:var(--s4);margin-top:var(--s6)}
 .half > *{flex:1 1 420px;min-width:0}
@@ -195,10 +197,22 @@ td .tag{margin-left:8px;font:500 10px var(--font-sans);letter-spacing:.14em;
     </section>
 
     <section class="cols">
-      <div class="card col-a">
-        <div class="head"><h2 class="ser">Which night people come</h2></div>
-        <p class="note">Each bar is one season split by the night served, earliest on the left. Christmas Eve is the dark part, and its share of the season is given at the right.</p>
-        <div class="nights" id="nights"></div>
+      <div class="col-a">
+        <div class="card">
+          <div class="head">
+            <h2 class="ser">Children's ministry volunteers</h2>
+            <p id="volSub">&nbsp;</p>
+          </div>
+          <p class="note" id="volNote">&nbsp;</p>
+          <div class="mini" id="volChart"></div>
+        </div>
+        <div class="card">
+          <div class="head">
+            <h2 class="ser">Online</h2>
+          </div>
+          <p class="note" id="onlineNote">&nbsp;</p>
+          <div class="mini" id="onlineChart"></div>
+        </div>
       </div>
 
       <div class="card col-b">
@@ -218,22 +232,10 @@ td .tag{margin-left:8px;font:500 10px var(--font-sans);letter-spacing:.14em;
       </div>
     </section>
 
-    <section class="half">
-      <div class="card">
-        <div class="head">
-          <h2 class="ser">Children's ministry volunteers</h2>
-          <p id="volSub">&nbsp;</p>
-        </div>
-        <p class="note" id="volNote">&nbsp;</p>
-        <div class="mini" id="volChart"></div>
-      </div>
-      <div class="card">
-        <div class="head">
-          <h2 class="ser">Online</h2>
-        </div>
-        <p class="note" id="onlineNote">&nbsp;</p>
-        <div class="mini" id="onlineChart"></div>
-      </div>
+    <section class="card sect">
+      <div class="head"><h2 class="ser">Which night people come</h2></div>
+      <p class="note">Each bar is one season split by the night served, earliest on the left. Christmas Eve is the dark part, and its share of the season is given at the right.</p>
+      <div class="nights" id="nights"></div>
     </section>
   </div>
 </div>
@@ -598,11 +600,12 @@ td .tag{margin-left:8px;font:500 10px var(--font-sans);letter-spacing:.14em;
         d.title = (dt ? dt.toLocaleDateString('en-US',
                     { weekday: 'long', month: 'long', day: 'numeric' }) : p.day)
                   + ' \u2014 ' + fmt(p.v) + ', ' + Math.round(share) + '%';
-        /* Room runs out fast in a narrow segment, and a half clipped word
-           reads worse than a bare date. */
-        d.textContent = share >= 30 ? (lbl + '  ' + fmt(p.v))
-                      : share >= 14 ? lbl
-                      : share >= 5  ? String(dt ? dt.getDate() : '')
+        /* Thresholds are for the full-width row this chart now sits in.
+           A clipped half word reads worse than a bare date, so each label
+           only appears once its segment can hold the whole thing. */
+        d.textContent = share >= 12 ? (lbl + '  ' + fmt(p.v))
+                      : share >= 6  ? lbl
+                      : share >= 3  ? String(dt ? dt.getDate() : '')
                       : '';
         seg.appendChild(d);
       });
