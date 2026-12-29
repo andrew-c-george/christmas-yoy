@@ -348,7 +348,7 @@ td .tag{margin-left:8px;font:500 10px var(--font-sans);letter-spacing:.14em;
       if (!seasons[y]) {
         seasons[y] = {
           year: y, reported: 0, sameBasis: 0, adult: 0, online: 0,
-          kids: 0, ec: 0, elem: 0, vols: 0,
+          kids: 0, checkIn: 0, ec: 0, elem: 0, vols: 0,
           volTracked: false, cutover: false, elemAll: false,
           source: r.KidsSource || ''
         };
@@ -359,6 +359,7 @@ td .tag{margin-left:8px;font:500 10px var(--font-sans);letter-spacing:.14em;
       s.adult     += n(r.AdultInPerson);
       s.online    += n(r.AdultOnline);
       s.kids      += n(r.KidsReported);
+      s.checkIn   += n(r.KidsCheckedIn);
       s.ec        += n(r.EarlyChildhoodCheckedIn);
       s.elem      += n(r.ElementaryCheckedIn);
       s.vols      += n(r.KidsVolunteers);
@@ -366,6 +367,21 @@ td .tag{margin-left:8px;font:500 10px var(--font-sans);letter-spacing:.14em;
       if (n(r.IsCutoverYear) === 1) s.cutover = true;
       if (n(r.ElementaryAllCampuses) === 1) s.elemAll = true;
       if (r.KidsSource) s.source = r.KidsSource;
+    });
+
+    /* The hand count is still entered every year, but it is known to miss
+       rooms, and this year it ran 339 below check-in while in earlier years
+       it ran above. Check-in is the better figure wherever it exists, which
+       is 2022 onward; before that there is nothing to switch to. Where the
+       feed does not carry KidsCheckedIn, this leaves the view's own basis
+       alone rather than zeroing the children out. */
+    Object.keys(seasons).forEach(function (y) {
+      var s = seasons[y];
+      if (s.checkIn > 0) {
+        s.kids = s.checkIn;
+        s.source = 'Check-in';
+      }
+      s.reported = s.adult + s.kids;
     });
 
     var FROM_YEAR = '2019';   /* 2017 and 2018 are left off the board */
